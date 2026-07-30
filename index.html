@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lucky Wheel</title>
+<style>
+  :root {
+    --bg-1: #06231a;
+    --bg-2: #0d4531;
+    --accent: #e8c766;
+    --accent-2: #b8860b;
+    --panel: rgba(255,255,255,0.06);
+    --panel-border: rgba(232,199,102,0.16);
+    --text: #f4f7f1;
+    --text-dim: #b9d4c3;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    background: radial-gradient(circle at 50% -10%, var(--bg-2), var(--bg-1) 60%);
+    color: var(--text);
+    font-family: "Segoe UI", Roboto, -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  .app {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px 20px 60px;
+  }
+
+  header.top {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 10px 0 28px;
+  }
+
+  header.top .logo {
+    font-size: 34px;
+    filter: drop-shadow(0 0 10px rgba(255,183,3,0.6));
+  }
+
+  header.top h1 {
+    margin: 0;
+    font-size: 30px;
+    letter-spacing: 0.5px;
+    background: linear-gradient(90deg, #f5da8a, #b8860b);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 28px;
+    align-items: start;
+  }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+
+  .wheel-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 22px;
+  }
+
+  .wheel-wrap {
+    position: relative;
+    width: min(520px, 92vw);
+    aspect-ratio: 1 / 1;
+  }
+
+  .pointer {
+    position: absolute;
+    top: -6px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 18px solid transparent;
+    border-right: 18px solid transparent;
+    border-top: 32px solid var(--accent);
+    z-index: 5;
+    filter: drop-shadow(0 3px 4px rgba(0,0,0,0.4));
+  }
+
+  canvas#wheel {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    box-shadow: 0 0 0 10px rgba(255,255,255,0.06), 0 0 0 14px rgba(255,255,255,0.12), 0 20px 60px rgba(0,0,0,0.55);
+    transition: transform 5.5s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+  }
+
+  .hub {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 56px;
+    height: 56px;
+    background: radial-gradient(circle at 35% 30%, #fff6da, var(--accent) 55%, var(--accent-2));
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 3px 10px rgba(0,0,0,0.5), inset 0 0 0 3px rgba(255,255,255,0.5);
+    cursor: pointer;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    color: #2e2100;
+    font-size: 12px;
+    user-select: none;
+  }
+
+  .hub:active { transform: translate(-50%, -50%) scale(0.95); }
+
+  .spin-btn {
+    padding: 14px 46px;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    border: none;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #f5da8a, #b8860b);
+    color: #2e2100;
+    cursor: pointer;
+    box-shadow: 0 10px 24px rgba(184,134,11,0.35);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .spin-btn:hover { transform: translateY(-2px); box-shadow: 0 14px 28px rgba(184,134,11,0.45); }
+  .spin-btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 18px;
+    padding: 20px;
+    backdrop-filter: blur(6px);
+  }
+
+  .panel h2 {
+    margin: 0 0 12px;
+    font-size: 16px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  textarea#namesInput {
+    width: 100%;
+    min-height: 220px;
+    resize: vertical;
+    background: rgba(0,0,0,0.25);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    color: var(--text);
+    padding: 12px 14px;
+    font-size: 15px;
+    line-height: 1.6;
+    outline: none;
+  }
+
+  textarea#namesInput:focus { border-color: var(--accent); }
+
+  .hint {
+    font-size: 12.5px;
+    color: var(--text-dim);
+    margin-top: 8px;
+  }
+
+  .row-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+
+  .btn-secondary {
+    flex: 1;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--panel-border);
+    background: rgba(255,255,255,0.05);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 13.5px;
+    transition: background 0.15s ease;
+  }
+  .btn-secondary:hover { background: rgba(255,255,255,0.12); }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 14px;
+    font-size: 14px;
+    color: var(--text-dim);
+  }
+
+  .switch {
+    position: relative;
+    width: 42px;
+    height: 24px;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute;
+    cursor: pointer;
+    inset: 0;
+    background: rgba(255,255,255,0.2);
+    border-radius: 999px;
+    transition: 0.2s;
+  }
+  .slider::before {
+    content: "";
+    position: absolute;
+    height: 18px; width: 18px;
+    left: 3px; top: 3px;
+    background: white;
+    border-radius: 50%;
+    transition: 0.2s;
+  }
+  input:checked + .slider { background: var(--accent-2); }
+  input:checked + .slider::before { transform: translateX(18px); }
+
+  .history {
+    margin-top: 18px;
+  }
+  .history ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 160px;
+    overflow-y: auto;
+  }
+  .history li {
+    background: rgba(0,0,0,0.22);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 13.5px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .history li span.n { color: var(--text-dim); font-size: 12px; }
+  .history-empty {
+    font-size: 13px;
+    color: var(--text-dim);
+    font-style: italic;
+  }
+
+  /* Winner modal */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(10,4,20,0.72);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  .overlay.show { opacity: 1; pointer-events: auto; }
+
+  .winner-card {
+    background: linear-gradient(160deg, #0f4a34, #062017);
+    border: 1px solid rgba(232,199,102,0.5);
+    border-radius: 22px;
+    padding: 40px 50px;
+    text-align: center;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.6);
+    transform: scale(0.85);
+    transition: transform 0.25s ease;
+    max-width: 90vw;
+  }
+  .overlay.show .winner-card { transform: scale(1); }
+
+  .winner-card .label {
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-size: 13px;
+    margin-bottom: 10px;
+  }
+  .winner-card .name {
+    font-size: 44px;
+    font-weight: 800;
+    background: linear-gradient(90deg, #f5da8a, #b8860b);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    margin: 4px 0 26px;
+    word-break: break-word;
+  }
+  .winner-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .winner-actions button {
+    padding: 10px 22px;
+    border-radius: 999px;
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  .btn-remove { background: rgba(255,255,255,0.1); color: var(--text); border: 1px solid var(--panel-border) !important; }
+  .btn-close { background: linear-gradient(90deg, #f5da8a, #b8860b); color: #2e2100; }
+
+  footer.foot {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 12.5px;
+    margin-top: 40px;
+    opacity: 0.7;
+  }
+
+  #confettiCanvas {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 60;
+  }
+
+  /* Paywall */
+  .paywall {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at 50% -10%, var(--bg-2), var(--bg-1) 70%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+  }
+  .paywall.unlocked { display: none; }
+
+  .paywall-card {
+    max-width: 440px;
+    width: 100%;
+    text-align: center;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 22px;
+    padding: 40px 32px;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 30px 80px rgba(0,0,0,0.5);
+  }
+  .paywall-logo { font-size: 40px; margin-bottom: 6px; }
+  .paywall-card h2 {
+    margin: 0 0 10px;
+    font-size: 26px;
+    background: linear-gradient(90deg, #f5da8a, #b8860b);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .paywall-tag { font-weight: 700; margin: 0 0 10px; color: var(--text); }
+  .paywall-desc { color: var(--text-dim); font-size: 14px; line-height: 1.6; margin: 0 0 20px; }
+  .paywall-price { font-size: 34px; font-weight: 800; color: var(--accent); margin-bottom: 20px; }
+  .paywall-price span { display: block; font-size: 12px; font-weight: 500; color: var(--text-dim); letter-spacing: 1px; text-transform: uppercase; }
+  .paywall-pay { display: inline-block; text-decoration: none; margin-bottom: 14px; }
+  .paywall-refresh {
+    display: block;
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    font-size: 12.5px;
+    text-decoration: underline;
+    cursor: pointer;
+    margin-bottom: 10px;
+  }
+  .paywall-fine { font-size: 11.5px; color: var(--text-dim); opacity: 0.75; margin: 0; line-height: 1.5; }
+
+  /* Guess mode */
+  .guess-strip { width: 100%; max-width: 480px; text-align: center; }
+  .guess-strip-label { font-size: 13px; color: var(--text-dim); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+  .guess-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .guess-chip {
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--panel-border);
+    background: rgba(255,255,255,0.05);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 13.5px;
+  }
+  .guess-chip.selected { background: var(--accent); color: #2e2100; border-color: var(--accent); font-weight: 700; }
+  .guess-score { margin-top: 12px; font-size: 13px; color: var(--text-dim); text-align: center; }
+  .guess-result { font-size: 15px; font-weight: 700; margin: -10px 0 20px; }
+  .guess-result.correct { color: #7de3a6; }
+  .guess-result.wrong { color: #ff9e9e; }
+</style>
+</head>
+<body>
+
+<!--
+  Shopify checkout auto-unlock (optional, for stronger paywall enforcement):
+  In Shopify Admin > Settings > Checkout > Order status page > Additional scripts, paste:
+  <script>window.location.href = "https://YOUR-DEPLOYED-SITE-URL/?access=granted";</script>
+  Replace YOUR-DEPLOYED-SITE-URL with this site's live URL. Note: without a backend,
+  this is a client-side gate, not cryptographic verification of payment.
+-->
+
+<canvas id="confettiCanvas"></canvas>
+
+<div class="app">
+  <header class="top">
+    <div class="logo">🎡</div>
+    <h1>Lucky Wheel</h1>
+  </header>
+
+  <div class="layout">
+    <section class="wheel-panel">
+      <div class="wheel-wrap">
+        <div class="pointer"></div>
+        <canvas id="wheel" width="600" height="600"></canvas>
+        <div class="hub" id="hub" title="Click to spin">SPIN</div>
+      </div>
+      <div class="guess-strip" id="guessStrip" style="display:none;">
+        <div class="guess-strip-label">Who's next?</div>
+        <div class="guess-chips" id="guessChips"></div>
+      </div>
+      <button class="spin-btn" id="spinBtn">Spin the Wheel</button>
+      <div class="guess-score" id="guessScore" style="display:none;">Guess score: <span id="guessScoreVal">0/0</span></div>
+    </section>
+
+    <aside class="panel">
+      <h2>Entries</h2>
+      <textarea id="namesInput" spellcheck="false"></textarea>
+      <div class="hint">One name per line. Duplicate lines create duplicate slices.</div>
+
+      <div class="row-actions">
+        <button class="btn-secondary" id="shuffleBtn">🔀 Shuffle</button>
+        <button class="btn-secondary" id="sortBtn">🔤 Sort</button>
+        <button class="btn-secondary" id="clearBtn">🗑 Clear</button>
+      </div>
+
+      <div class="toggle-row">
+        <span>Remove winner after spin</span>
+        <label class="switch">
+          <input type="checkbox" id="removeToggle" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="toggle-row">
+        <span>Guess-the-next mode</span>
+        <label class="switch">
+          <input type="checkbox" id="guessToggle" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="history">
+        <h2 style="margin-top:18px;">History</h2>
+        <ul id="historyList"></ul>
+        <div class="history-empty" id="historyEmpty">No spins yet.</div>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="foot">Lucky Wheel &mdash; type names, hit spin, let luck decide.</footer>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="winner-card">
+    <div class="label">The winner is</div>
+    <div class="name" id="winnerName">&mdash;</div>
+    <div class="guess-result" id="guessResult" style="display:none;"></div>
+    <div class="winner-actions">
+      <button class="btn-remove" id="removeWinnerBtn">Remove from wheel</button>
+      <button class="btn-close" id="closeOverlayBtn">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="paywall" id="paywall">
+  <div class="paywall-card">
+    <div class="paywall-logo">🎡</div>
+    <h2>Lucky Wheel</h2>
+    <p class="paywall-tag">One name drops. Can you call the next one?</p>
+    <p class="paywall-desc">Spin the wheel, watch a name get drawn, then guess who's up next before it spins again. Pay once — play free, forever.</p>
+    <div class="paywall-price">$10 <span>one-time entry</span></div>
+    <a class="spin-btn paywall-pay" id="payBtn" href="https://sheysuniverse-live-com.myshopify.com/cart/42957197410379:1" target="_blank" rel="noopener">Pay $10 to Play</a>
+    <button class="paywall-refresh" id="refreshUnlockBtn">Already paid? Refresh to unlock</button>
+    <p class="paywall-fine">You'll be redirected to secure Shopify checkout. After payment you're brought back here unlocked automatically.</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const DEFAULT_NAMES = ["Alex", "Jordan", "Sam", "Taylor", "Casey", "Riley", "Morgan", "Jamie"];
+  const COLORS = ["#d4af37", "#0b6e4f", "#f2c14e", "#08462f", "#8bc34a", "#c9a227", "#145a32", "#e8b923", "#2e7d32", "#a67c00"];
+
+  const namesInput = document.getElementById("namesInput");
+  const wheel = document.getElementById("wheel");
+  const ctx = wheel.getContext("2d");
+  const spinBtn = document.getElementById("spinBtn");
+  const hub = document.getElementById("hub");
+  const shuffleBtn = document.getElementById("shuffleBtn");
+  const sortBtn = document.getElementById("sortBtn");
+  const clearBtn = document.getElementById("clearBtn");
+  const removeToggle = document.getElementById("removeToggle");
+  const historyList = document.getElementById("historyList");
+  const historyEmpty = document.getElementById("historyEmpty");
+  const overlay = document.getElementById("overlay");
+  const winnerName = document.getElementById("winnerName");
+  const guessResult = document.getElementById("guessResult");
+  const removeWinnerBtn = document.getElementById("removeWinnerBtn");
+  const closeOverlayBtn = document.getElementById("closeOverlayBtn");
+  const paywall = document.getElementById("paywall");
+  const refreshUnlockBtn = document.getElementById("refreshUnlockBtn");
+  const guessToggle = document.getElementById("guessToggle");
+  const guessStrip = document.getElementById("guessStrip");
+  const guessChips = document.getElementById("guessChips");
+  const guessScore = document.getElementById("guessScore");
+  const guessScoreVal = document.getElementById("guessScoreVal");
+
+  let rotation = 0;
+  let spinning = false;
+  let currentWinnerIndex = -1;
+  let history = [];
+  let selectedGuess = null;
+  let guessCorrect = 0;
+  let guessTotal = 0;
+
+  const UNLOCK_KEY = "luckywheel_unlocked";
+
+  function checkUnlock() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("access") === "granted") {
+      window.localStorage.setItem(UNLOCK_KEY, "true");
+      params.delete("access");
+      const clean = window.location.pathname + (params.toString() ? "?" + params.toString() : "");
+      window.history.replaceState({}, "", clean);
+    }
+    if (window.localStorage.getItem(UNLOCK_KEY) === "true") {
+      paywall.classList.add("unlocked");
+    }
+  }
+
+  refreshUnlockBtn.addEventListener("click", () => window.location.reload());
+
+  function getNames() {
+    return namesInput.value
+      .split("\n")
+      .map(s => s.trim())
+      .filter(s => s.length > 0);
+  }
+
+  function setNames(list) {
+    namesInput.value = list.join("\n");
+    drawWheel();
+    renderGuessChips();
+  }
+
+  function drawWheel() {
+    const names = getNames();
+    const size = wheel.width;
+    const cx = size / 2;
+    const cy = size / 2;
+    const radius = size / 2 - 6;
+
+    ctx.clearRect(0, 0, size, size);
+
+    if (names.length === 0) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.fillStyle = "#123d2b";
+      ctx.fill();
+      ctx.fillStyle = "#bfe0cf";
+      ctx.font = "600 20px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("Add names to begin", cx, cy);
+      return;
+    }
+
+    const slice = (Math.PI * 2) / names.length;
+
+    names.forEach((name, i) => {
+      const start = i * slice;
+      const end = start + slice;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, radius, start, end);
+      ctx.closePath();
+      ctx.fillStyle = COLORS[i % COLORS.length];
+      ctx.fill();
+      ctx.strokeStyle = "rgba(0,0,0,0.15)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(start + slice / 2);
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#1a1030";
+      const fontSize = names.length > 20 ? 13 : names.length > 12 ? 16 : 20;
+      ctx.font = "700 " + fontSize + "px sans-serif";
+      const label = name.length > 22 ? name.slice(0, 20) + "…" : name;
+      ctx.fillText(label, radius - 18, 0);
+      ctx.restore();
+    });
+  }
+
+  function pickWeightedIndex(count) {
+    return Math.floor(Math.random() * count);
+  }
+
+  function renderGuessChips() {
+    if (!guessToggle.checked) return;
+    const names = getNames();
+    guessChips.innerHTML = "";
+    names.forEach((name, i) => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "guess-chip" + (selectedGuess === i ? " selected" : "");
+      chip.textContent = name;
+      chip.addEventListener("click", () => {
+        selectedGuess = i;
+        renderGuessChips();
+      });
+      guessChips.appendChild(chip);
+    });
+  }
+
+  function updateGuessScoreDisplay() {
+    guessScoreVal.textContent = guessCorrect + "/" + guessTotal;
+  }
+
+  guessToggle.addEventListener("change", () => {
+    selectedGuess = null;
+    guessStrip.style.display = guessToggle.checked ? "block" : "none";
+    guessScore.style.display = guessToggle.checked ? "block" : "none";
+    renderGuessChips();
+  });
+
+  function spin() {
+    const names = getNames();
+    if (names.length === 0 || spinning) return;
+    if (guessToggle.checked && selectedGuess === null) return;
+
+    spinning = true;
+    spinBtn.disabled = true;
+
+    const count = names.length;
+    const winningIndex = pickWeightedIndex(count);
+    const sliceDeg = 360 / count;
+
+    const targetSliceCenter = winningIndex * sliceDeg + sliceDeg / 2;
+    const fullSpins = 6 + Math.floor(Math.random() * 3);
+    const randomJitter = (Math.random() - 0.5) * (sliceDeg * 0.6);
+
+    const currentMod = rotation % 360;
+    const desiredFinalMod = (360 - targetSliceCenter + randomJitter + 360) % 360;
+    let delta = desiredFinalMod - currentMod;
+    if (delta < 0) delta += 360;
+
+    rotation += fullSpins * 360 + delta;
+
+    wheel.style.transform = "rotate(" + rotation + "deg)";
+
+    window.setTimeout(() => {
+      spinning = false;
+      spinBtn.disabled = false;
+      currentWinnerIndex = winningIndex;
+
+      let guessOutcome = null;
+      if (guessToggle.checked) {
+        guessTotal++;
+        if (selectedGuess === winningIndex) {
+          guessCorrect++;
+          guessOutcome = true;
+        } else {
+          guessOutcome = false;
+        }
+        updateGuessScoreDisplay();
+        selectedGuess = null;
+      }
+
+      announceWinner(names[winningIndex], guessOutcome);
+    }, 5600);
+  }
+
+  function announceWinner(name, guessOutcome) {
+    winnerName.textContent = name;
+    if (guessOutcome === null || guessOutcome === undefined) {
+      guessResult.style.display = "none";
+    } else {
+      guessResult.style.display = "block";
+      guessResult.className = "guess-result " + (guessOutcome ? "correct" : "wrong");
+      guessResult.textContent = guessOutcome ? "🎯 Nailed it — correct guess!" : "❌ Not this time";
+    }
+    overlay.classList.add("show");
+    addHistory(name);
+    launchConfetti();
+  }
+
+  function addHistory(name) {
+    history.unshift({ name: name, time: new Date().toLocaleTimeString() });
+    history = history.slice(0, 30);
+    renderHistory();
+  }
+
+  function renderHistory() {
+    historyList.innerHTML = "";
+    if (history.length === 0) {
+      historyEmpty.style.display = "block";
+      return;
+    }
+    historyEmpty.style.display = "none";
+    history.forEach(h => {
+      const li = document.createElement("li");
+      const nameSpan = document.createElement("span");
+      nameSpan.textContent = h.name;
+      const timeSpan = document.createElement("span");
+      timeSpan.className = "n";
+      timeSpan.textContent = h.time;
+      li.appendChild(nameSpan);
+      li.appendChild(timeSpan);
+      historyList.appendChild(li);
+    });
+  }
+
+  function closeOverlay() {
+    overlay.classList.remove("show");
+  }
+
+  function removeCurrentWinner() {
+    const names = getNames();
+    if (currentWinnerIndex >= 0 && currentWinnerIndex < names.length) {
+      names.splice(currentWinnerIndex, 1);
+      setNames(names);
+    }
+    currentWinnerIndex = -1;
+    closeOverlay();
+  }
+
+  // Confetti
+  const confettiCanvas = document.getElementById("confettiCanvas");
+  const cctx = confettiCanvas.getContext("2d");
+  let confettiParticles = [];
+  let confettiRunning = false;
+
+  function resizeConfetti() {
+    confettiCanvas.width = window.innerWidth;
+    confettiCanvas.height = window.innerHeight;
+  }
+  window.addEventListener("resize", resizeConfetti);
+  resizeConfetti();
+
+  function launchConfetti() {
+    confettiParticles = [];
+    for (let i = 0; i < 140; i++) {
+      confettiParticles.push({
+        x: Math.random() * confettiCanvas.width,
+        y: -20 - Math.random() * confettiCanvas.height * 0.3,
+        r: 4 + Math.random() * 6,
+        color: COLORS[Math.floor(Math.random() * COLORS.length)],
+        vy: 2 + Math.random() * 3,
+        vx: (Math.random() - 0.5) * 3,
+        rot: Math.random() * Math.PI,
+        vr: (Math.random() - 0.5) * 0.2
+      });
+    }
+    if (!confettiRunning) {
+      confettiRunning = true;
+      requestAnimationFrame(animateConfetti);
+    }
+    window.setTimeout(() => { confettiParticles = []; }, 3200);
+  }
+
+  function animateConfetti() {
+    cctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    confettiParticles.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vr;
+      cctx.save();
+      cctx.translate(p.x, p.y);
+      cctx.rotate(p.rot);
+      cctx.fillStyle = p.color;
+      cctx.fillRect(-p.r / 2, -p.r / 2, p.r, p.r * 0.6);
+      cctx.restore();
+    });
+    confettiParticles = confettiParticles.filter(p => p.y < confettiCanvas.height + 30);
+    if (confettiParticles.length > 0) {
+      requestAnimationFrame(animateConfetti);
+    } else {
+      confettiRunning = false;
+    }
+  }
+
+  namesInput.addEventListener("input", () => {
+    drawWheel();
+    selectedGuess = null;
+    renderGuessChips();
+  });
+
+  spinBtn.addEventListener("click", spin);
+  hub.addEventListener("click", spin);
+
+  shuffleBtn.addEventListener("click", () => {
+    const names = getNames();
+    for (let i = names.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [names[i], names[j]] = [names[j], names[i]];
+    }
+    setNames(names);
+  });
+
+  sortBtn.addEventListener("click", () => {
+    const names = getNames().sort((a, b) => a.localeCompare(b));
+    setNames(names);
+  });
+
+  clearBtn.addEventListener("click", () => {
+    if (confirm("Clear all names?")) setNames([]);
+  });
+
+  removeWinnerBtn.addEventListener("click", () => {
+    if (removeToggle.checked) {
+      removeCurrentWinner();
+    } else {
+      closeOverlay();
+    }
+  });
+
+  closeOverlayBtn.addEventListener("click", () => {
+    if (removeToggle.checked && currentWinnerIndex >= 0) {
+      removeCurrentWinner();
+    } else {
+      closeOverlay();
+    }
+  });
+
+  overlay.addEventListener("click", (e) => {
+    if (e.target === overlay) closeOverlay();
+  });
+
+  checkUnlock();
+  setNames(DEFAULT_NAMES);
+  renderHistory();
+})();
+</script>
+
+</body>
+</html>
