@@ -335,9 +335,87 @@
     pointer-events: none;
     z-index: 60;
   }
+
+  /* Paywall */
+  .paywall {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at 50% -10%, var(--bg-2), var(--bg-1) 70%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+  }
+  .paywall.unlocked { display: none; }
+
+  .paywall-card {
+    max-width: 440px;
+    width: 100%;
+    text-align: center;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 22px;
+    padding: 40px 32px;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 30px 80px rgba(0,0,0,0.5);
+  }
+  .paywall-logo { font-size: 40px; margin-bottom: 6px; }
+  .paywall-card h2 {
+    margin: 0 0 10px;
+    font-size: 26px;
+    background: linear-gradient(90deg, #f5da8a, #b8860b);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .paywall-tag { font-weight: 700; margin: 0 0 10px; color: var(--text); }
+  .paywall-desc { color: var(--text-dim); font-size: 14px; line-height: 1.6; margin: 0 0 20px; }
+  .paywall-price { font-size: 34px; font-weight: 800; color: var(--accent); margin-bottom: 20px; }
+  .paywall-price span { display: block; font-size: 12px; font-weight: 500; color: var(--text-dim); letter-spacing: 1px; text-transform: uppercase; }
+  .paywall-pay { display: inline-block; text-decoration: none; margin-bottom: 14px; }
+  .paywall-refresh {
+    display: block;
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    font-size: 12.5px;
+    text-decoration: underline;
+    cursor: pointer;
+    margin-bottom: 10px;
+  }
+  .paywall-fine { font-size: 11.5px; color: var(--text-dim); opacity: 0.75; margin: 0; line-height: 1.5; }
+
+  /* Guess mode */
+  .guess-strip { width: 100%; max-width: 480px; text-align: center; }
+  .guess-strip-label { font-size: 13px; color: var(--text-dim); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+  .guess-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .guess-chip {
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--panel-border);
+    background: rgba(255,255,255,0.05);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 13.5px;
+  }
+  .guess-chip.selected { background: var(--accent); color: #2e2100; border-color: var(--accent); font-weight: 700; }
+  .guess-score { margin-top: 12px; font-size: 13px; color: var(--text-dim); text-align: center; }
+  .guess-result { font-size: 15px; font-weight: 700; margin: -10px 0 20px; }
+  .guess-result.correct { color: #7de3a6; }
+  .guess-result.wrong { color: #ff9e9e; }
 </style>
 </head>
 <body>
+
+<!--
+  Shopify checkout auto-unlock (optional, for stronger paywall enforcement):
+  In Shopify Admin > Settings > Checkout > Order status page > Additional scripts, paste:
+  <script>window.location.href = "https://YOUR-DEPLOYED-SITE-URL/?access=granted";</script>
+  Replace YOUR-DEPLOYED-SITE-URL with this site's live URL. Note: without a backend,
+  this is a client-side gate, not cryptographic verification of payment.
+-->
 
 <canvas id="confettiCanvas"></canvas>
 
@@ -354,7 +432,12 @@
         <canvas id="wheel" width="600" height="600"></canvas>
         <div class="hub" id="hub" title="Click to spin">SPIN</div>
       </div>
+      <div class="guess-strip" id="guessStrip" style="display:none;">
+        <div class="guess-strip-label">Who's next?</div>
+        <div class="guess-chips" id="guessChips"></div>
+      </div>
       <button class="spin-btn" id="spinBtn">Spin the Wheel</button>
+      <div class="guess-score" id="guessScore" style="display:none;">Guess score: <span id="guessScoreVal">0/0</span></div>
     </section>
 
     <aside class="panel">
@@ -376,6 +459,14 @@
         </label>
       </div>
 
+      <div class="toggle-row">
+        <span>Guess-the-next mode</span>
+        <label class="switch">
+          <input type="checkbox" id="guessToggle" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
       <div class="history">
         <h2 style="margin-top:18px;">History</h2>
         <ul id="historyList"></ul>
@@ -391,10 +482,24 @@
   <div class="winner-card">
     <div class="label">The winner is</div>
     <div class="name" id="winnerName">&mdash;</div>
+    <div class="guess-result" id="guessResult" style="display:none;"></div>
     <div class="winner-actions">
       <button class="btn-remove" id="removeWinnerBtn">Remove from wheel</button>
       <button class="btn-close" id="closeOverlayBtn">Close</button>
     </div>
+  </div>
+</div>
+
+<div class="paywall" id="paywall">
+  <div class="paywall-card">
+    <div class="paywall-logo">🎡</div>
+    <h2>Lucky Wheel</h2>
+    <p class="paywall-tag">One name drops. Can you call the next one?</p>
+    <p class="paywall-desc">Spin the wheel, watch a name get drawn, then guess who's up next before it spins again. Pay once — play free, forever.</p>
+    <div class="paywall-price">$10 <span>one-time entry</span></div>
+    <a class="spin-btn paywall-pay" id="payBtn" href="https://sheysuniverse-live-com.myshopify.com/cart/42957197410379:1" target="_blank" rel="noopener">Pay $10 to Play</a>
+    <button class="paywall-refresh" id="refreshUnlockBtn">Already paid? Refresh to unlock</button>
+    <p class="paywall-fine">You'll be redirected to secure Shopify checkout. After payment you're brought back here unlocked automatically.</p>
   </div>
 </div>
 
@@ -418,13 +523,41 @@
   const historyEmpty = document.getElementById("historyEmpty");
   const overlay = document.getElementById("overlay");
   const winnerName = document.getElementById("winnerName");
+  const guessResult = document.getElementById("guessResult");
   const removeWinnerBtn = document.getElementById("removeWinnerBtn");
   const closeOverlayBtn = document.getElementById("closeOverlayBtn");
+  const paywall = document.getElementById("paywall");
+  const refreshUnlockBtn = document.getElementById("refreshUnlockBtn");
+  const guessToggle = document.getElementById("guessToggle");
+  const guessStrip = document.getElementById("guessStrip");
+  const guessChips = document.getElementById("guessChips");
+  const guessScore = document.getElementById("guessScore");
+  const guessScoreVal = document.getElementById("guessScoreVal");
 
   let rotation = 0;
   let spinning = false;
   let currentWinnerIndex = -1;
   let history = [];
+  let selectedGuess = null;
+  let guessCorrect = 0;
+  let guessTotal = 0;
+
+  const UNLOCK_KEY = "luckywheel_unlocked";
+
+  function checkUnlock() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("access") === "granted") {
+      window.localStorage.setItem(UNLOCK_KEY, "true");
+      params.delete("access");
+      const clean = window.location.pathname + (params.toString() ? "?" + params.toString() : "");
+      window.history.replaceState({}, "", clean);
+    }
+    if (window.localStorage.getItem(UNLOCK_KEY) === "true") {
+      paywall.classList.add("unlocked");
+    }
+  }
+
+  refreshUnlockBtn.addEventListener("click", () => window.location.reload());
 
   function getNames() {
     return namesInput.value
@@ -436,6 +569,7 @@
   function setNames(list) {
     namesInput.value = list.join("\n");
     drawWheel();
+    renderGuessChips();
   }
 
   function drawWheel() {
@@ -493,9 +627,38 @@
     return Math.floor(Math.random() * count);
   }
 
+  function renderGuessChips() {
+    if (!guessToggle.checked) return;
+    const names = getNames();
+    guessChips.innerHTML = "";
+    names.forEach((name, i) => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "guess-chip" + (selectedGuess === i ? " selected" : "");
+      chip.textContent = name;
+      chip.addEventListener("click", () => {
+        selectedGuess = i;
+        renderGuessChips();
+      });
+      guessChips.appendChild(chip);
+    });
+  }
+
+  function updateGuessScoreDisplay() {
+    guessScoreVal.textContent = guessCorrect + "/" + guessTotal;
+  }
+
+  guessToggle.addEventListener("change", () => {
+    selectedGuess = null;
+    guessStrip.style.display = guessToggle.checked ? "block" : "none";
+    guessScore.style.display = guessToggle.checked ? "block" : "none";
+    renderGuessChips();
+  });
+
   function spin() {
     const names = getNames();
     if (names.length === 0 || spinning) return;
+    if (guessToggle.checked && selectedGuess === null) return;
 
     spinning = true;
     spinBtn.disabled = true;
@@ -521,12 +684,33 @@
       spinning = false;
       spinBtn.disabled = false;
       currentWinnerIndex = winningIndex;
-      announceWinner(names[winningIndex]);
+
+      let guessOutcome = null;
+      if (guessToggle.checked) {
+        guessTotal++;
+        if (selectedGuess === winningIndex) {
+          guessCorrect++;
+          guessOutcome = true;
+        } else {
+          guessOutcome = false;
+        }
+        updateGuessScoreDisplay();
+        selectedGuess = null;
+      }
+
+      announceWinner(names[winningIndex], guessOutcome);
     }, 5600);
   }
 
-  function announceWinner(name) {
+  function announceWinner(name, guessOutcome) {
     winnerName.textContent = name;
+    if (guessOutcome === null || guessOutcome === undefined) {
+      guessResult.style.display = "none";
+    } else {
+      guessResult.style.display = "block";
+      guessResult.className = "guess-result " + (guessOutcome ? "correct" : "wrong");
+      guessResult.textContent = guessOutcome ? "🎯 Nailed it — correct guess!" : "❌ Not this time";
+    }
     overlay.classList.add("show");
     addHistory(name);
     launchConfetti();
@@ -627,7 +811,11 @@
     }
   }
 
-  namesInput.addEventListener("input", drawWheel);
+  namesInput.addEventListener("input", () => {
+    drawWheel();
+    selectedGuess = null;
+    renderGuessChips();
+  });
 
   spinBtn.addEventListener("click", spin);
   hub.addEventListener("click", spin);
@@ -670,6 +858,7 @@
     if (e.target === overlay) closeOverlay();
   });
 
+  checkUnlock();
   setNames(DEFAULT_NAMES);
   renderHistory();
 })();
