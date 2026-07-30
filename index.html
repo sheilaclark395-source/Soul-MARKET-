@@ -6,14 +6,14 @@
 <title>Lucky Wheel</title>
 <style>
   :root {
-    --bg-1: #1b1032;
-    --bg-2: #341955;
-    --accent: #ffb703;
-    --accent-2: #fb8500;
+    --bg-1: #06231a;
+    --bg-2: #0d4531;
+    --accent: #e8c766;
+    --accent-2: #b8860b;
     --panel: rgba(255,255,255,0.06);
-    --panel-border: rgba(255,255,255,0.14);
-    --text: #f5f2ff;
-    --text-dim: #c9c2e0;
+    --panel-border: rgba(232,199,102,0.16);
+    --text: #f4f7f1;
+    --text-dim: #b9d4c3;
   }
 
   * { box-sizing: border-box; }
@@ -50,7 +50,7 @@
     margin: 0;
     font-size: 30px;
     letter-spacing: 0.5px;
-    background: linear-gradient(90deg, #ffd166, #fb8500);
+    background: linear-gradient(90deg, #f5da8a, #b8860b);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -108,7 +108,7 @@
     left: 50%;
     width: 56px;
     height: 56px;
-    background: radial-gradient(circle at 35% 30%, #fff3d6, var(--accent) 55%, var(--accent-2));
+    background: radial-gradient(circle at 35% 30%, #fff6da, var(--accent) 55%, var(--accent-2));
     border-radius: 50%;
     transform: translate(-50%, -50%);
     box-shadow: 0 3px 10px rgba(0,0,0,0.5), inset 0 0 0 3px rgba(255,255,255,0.5);
@@ -118,7 +118,7 @@
     align-items: center;
     justify-content: center;
     font-weight: 700;
-    color: #4a2600;
+    color: #2e2100;
     font-size: 12px;
     user-select: none;
   }
@@ -132,14 +132,14 @@
     letter-spacing: 0.5px;
     border: none;
     border-radius: 999px;
-    background: linear-gradient(90deg, #ffd166, #fb8500);
-    color: #3a2200;
+    background: linear-gradient(90deg, #f5da8a, #b8860b);
+    color: #2e2100;
     cursor: pointer;
-    box-shadow: 0 10px 24px rgba(251,133,0,0.35);
+    box-shadow: 0 10px 24px rgba(184,134,11,0.35);
     transition: transform 0.15s ease, box-shadow 0.15s ease;
   }
 
-  .spin-btn:hover { transform: translateY(-2px); box-shadow: 0 14px 28px rgba(251,133,0,0.45); }
+  .spin-btn:hover { transform: translateY(-2px); box-shadow: 0 14px 28px rgba(184,134,11,0.45); }
   .spin-btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
 
   .panel {
@@ -280,8 +280,8 @@
   .overlay.show { opacity: 1; pointer-events: auto; }
 
   .winner-card {
-    background: linear-gradient(160deg, #2c1650, #1b0f33);
-    border: 1px solid rgba(255,183,3,0.5);
+    background: linear-gradient(160deg, #0f4a34, #062017);
+    border: 1px solid rgba(232,199,102,0.5);
     border-radius: 22px;
     padding: 40px 50px;
     text-align: center;
@@ -302,7 +302,7 @@
   .winner-card .name {
     font-size: 44px;
     font-weight: 800;
-    background: linear-gradient(90deg, #ffd166, #fb8500);
+    background: linear-gradient(90deg, #f5da8a, #b8860b);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -319,7 +319,7 @@
     font-size: 14px;
   }
   .btn-remove { background: rgba(255,255,255,0.1); color: var(--text); border: 1px solid var(--panel-border) !important; }
-  .btn-close { background: linear-gradient(90deg, #ffd166, #fb8500); color: #3a2200; }
+  .btn-close { background: linear-gradient(90deg, #f5da8a, #b8860b); color: #2e2100; }
 
   footer.foot {
     text-align: center;
@@ -403,7 +403,7 @@
   "use strict";
 
   const DEFAULT_NAMES = ["Alex", "Jordan", "Sam", "Taylor", "Casey", "Riley", "Morgan", "Jamie"];
-  const COLORS = ["#fb8500", "#ffb703", "#8ecae6", "#219ebc", "#023047", "#ff6b6b", "#8338ec", "#3a86ff", "#06d6a0", "#ef476f"];
+  const COLORS = ["#d4af37", "#0b6e4f", "#f2c14e", "#08462f", "#8bc34a", "#c9a227", "#145a32", "#e8b923", "#2e7d32", "#a67c00"];
 
   const namesInput = document.getElementById("namesInput");
   const wheel = document.getElementById("wheel");
@@ -450,9 +450,9 @@
     if (names.length === 0) {
       ctx.beginPath();
       ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-      ctx.fillStyle = "#3a2a5c";
+      ctx.fillStyle = "#123d2b";
       ctx.fill();
-      ctx.fillStyle = "#cfc3ec";
+      ctx.fillStyle = "#bfe0cf";
       ctx.font = "600 20px sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
